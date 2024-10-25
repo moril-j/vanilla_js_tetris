@@ -3,6 +3,11 @@ const context = canvas.getContext('2d');
 
 context.scale(20, 20);
 
+const queueCanvas = document.getElementById('tetrominoes_queue');
+const queueContext = queueCanvas.getContext('2d');
+
+queueContext.scale(50, 50);
+
 function arenaSweep() {
     let rowCount = 1;
     outer: for (let y = arena.length -1; y > 0; --y) {
@@ -173,10 +178,28 @@ function generatePieceQueue(){
   }
 }
 
+function drawQueue(matrix){
+  
+  queueContext.fillStyle = '#000';
+  queueContext.fillRect(0, 0, canvas.width, canvas.height);
+
+  matrix.forEach((row, y) => {
+    row.forEach((value, x) => {
+        if (value !== 0) {
+          queueContext.fillStyle = colors[value];
+          queueContext.fillRect(x+0.5,
+                             y+0.5,
+                             1, 1);
+        }
+    });
+});
+}
+
 function playerReset() {
-    const pieces = 'TJLOSZI';
+    
     generatePieceQueue();
     player.matrix = createPiece(player.next_piece_queue.shift());
+    drawQueue(createPiece(player.next_piece_queue[0]))
     player.pos.y = 0;
     player.pos.x = (arena[0].length / 2 | 0) -
                    (player.matrix[0].length / 2 | 0);
