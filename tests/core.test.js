@@ -122,3 +122,16 @@ test('ghostPosition lands on the floor and on top of the stack', () => {
     arena[12][5] = 1;
     assert.equal(ghostPosition(arena, o, { x: 5, y: 0 }), 10);
 });
+
+test('merge ignores cells above the top of the arena', () => {
+    const arena = createMatrix(4, 4);
+    const piece = [
+        [0, 1, 0],
+        [0, 1, 0],
+        [0, 1, 0],
+    ];
+    assert.doesNotThrow(() => merge(arena, piece, { x: 0, y: -1 }));
+    assert.equal(arena[0][1], 1);
+    assert.equal(arena[1][1], 1);
+    assert.equal(arena[2][1], 0);
+});

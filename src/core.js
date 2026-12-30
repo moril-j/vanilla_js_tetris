@@ -88,8 +88,10 @@ export function rotateMatrix(matrix, dir) {
     return result;
 }
 
+// Cells above the top of the arena (negative rows) are skipped.
 export function merge(arena, matrix, pos) {
     matrix.forEach((row, y) => {
+        if (y + pos.y < 0) return;
         row.forEach((value, x) => {
             if (value !== 0) {
                 arena[y + pos.y][x + pos.x] = value;

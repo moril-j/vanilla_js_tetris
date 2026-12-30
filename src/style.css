@@ -53,6 +53,7 @@ h1 {
     font-variant-numeric: tabular-nums;
 }
 
+#pause-btn,
 #settings-btn {
     background: none;
     border: none;
@@ -62,6 +63,8 @@ h1 {
     padding: 0.2rem;
     line-height: 1;
 }
+
+#pause-btn { font-size: 0.9rem; }
 
 #game {
     display: flex;

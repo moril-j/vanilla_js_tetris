@@ -181,3 +181,49 @@ test('rotate applies wall kicks near the left wall', () => {
     assert.equal(collide(game.arena, game.player.matrix, game.player.pos), false);
     assert.equal(game.player.pos.x, 0);
 });
+
+test('a piece kicked above the top of the board ends the game instead of crashing', () => {
+    const game = newGame();
+    // Stack reaches row 2, leaving only rows 0-1 free (column 0 open so no row is full).
+    for (let y = 2; y < HEIGHT; y++) {
+        for (let x = 1; x < WIDTH; x++) game.arena[y][x] = 1;
+    }
+    game.spawn('T');
+    assert.equal(game.state, 'playing');
+    game.rotate(1); // only fits by kicking one row up
+    assert.equal(game.player.pos.y, -1);
+    assert.doesNotThrow(() => game.hardDrop());
+    assert.equal(game.state, 'over');
+});
+
+test('soft drop on the ground does not lock; gravity locks after one interval', () => {
+    const game = newGame();
+    const type = game.player.type;
+    game.player.pos.y = game.ghostY;
+    const score = game.score;
+    for (let i = 0; i < 5; i++) game.softDrop();
+    assert.equal(game.player.type, type, 'same piece is still active');
+    assert.equal(game.score, score, 'no points for a blocked soft drop');
+    assert.equal(game.pieceCount, 1);
+    game.tick(game.dropInterval + 1);
+    assert.equal(game.pieceCount, 2, 'gravity locked the piece and spawned the next');
+});
+
+test('pausing during the line-clear animation resumes the animation', () => {
+    const game = newGame();
+    for (let x = 0; x < WIDTH; x++) {
+        if (x < 4 || x > 7) game.arena[HEIGHT - 1][x] = 1;
+    }
+    game.player = { type: 'I', matrix: createPiece('I'), pos: { x: 4, y: 0 } };
+    game.hardDrop();
+    assert.equal(game.state, 'clearing');
+    game.togglePause();
+    assert.equal(game.state, 'paused');
+    game.tick(Game.CLEAR_MS * 2);
+    assert.equal(game.lines, 0, 'nothing advances while paused');
+    game.togglePause();
+    assert.equal(game.state, 'clearing');
+    game.tick(Game.CLEAR_MS);
+    assert.equal(game.state, 'playing');
+    assert.equal(game.lines, 1);
+});

@@ -1,22 +1,24 @@
 // DOM wiring: rendering, keyboard/touch input, HUD, settings, PWA.
 
 import './style.css';
-import { Game, WIDTH, HEIGHT } from './game.js';
+import { Game, WIDTH, HEIGHT, QUEUE_LENGTH } from './game.js';
 import { createPiece } from './core.js';
 import { themes } from './themes.js';
 import { loadSettings, saveSettings, loadBest, saveBest } from './storage.js';
 
 const canvas = document.getElementById('tetris');
 const ctx = canvas.getContext('2d');
-ctx.scale(20, 20);
 
 const queueCanvas = document.getElementById('tetrominoes_queue');
 const queueCtx = queueCanvas.getContext('2d');
-queueCtx.scale(40, 40);
 
 const holdCanvas = document.getElementById('tetrominoes_hold');
 const holdCtx = holdCanvas.getContext('2d');
-holdCtx.scale(40, 40);
+
+// Side panels are drawn on a 5-cell-wide grid: 4 rows per queued piece.
+const PANEL_COLS = 5;
+const QUEUE_ROWS = QUEUE_LENGTH * 4;
+const HOLD_ROWS = 5;
 
 const scoreEl = document.getElementById('score');
 const bestEl = document.getElementById('best');
@@ -52,6 +54,32 @@ function applyTheme() {
 
 // ------------------------------------------------------------- rendering
 
+// Match each canvas's backing store to its on-screen size in device pixels
+// so the board stays sharp on large and high-DPI screens. The cols:rows
+// aspect ratio is unchanged, so the CSS layout is not affected.
+let boardCell = 20;
+
+function fitCanvas(c, context, cols, rows) {
+    const dpr = window.devicePixelRatio || 1;
+    const cell = c.clientHeight > 0
+        ? Math.max(1, Math.round(c.clientHeight * dpr / rows))
+        : c.height / rows;
+    if (c.width !== cols * cell || c.height !== rows * cell) {
+        c.width = cols * cell;
+        c.height = rows * cell;
+    }
+    context.setTransform(cell, 0, 0, cell, 0, 0);
+    return cell;
+}
+
+function fitCanvases() {
+    boardCell = fitCanvas(canvas, ctx, WIDTH, HEIGHT);
+    fitCanvas(queueCanvas, queueCtx, PANEL_COLS, QUEUE_ROWS);
+    fitCanvas(holdCanvas, holdCtx, PANEL_COLS, HOLD_ROWS);
+}
+
+window.addEventListener('resize', fitCanvases);
+
 function drawCell(c, x, y, color, alpha = 1) {
     c.globalAlpha = alpha;
     c.fillStyle = color;
@@ -84,7 +112,7 @@ function draw() {
 
     if (settings.grid) {
         ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 0.03;
+        ctx.lineWidth = 1 / boardCell; // one device pixel
         ctx.beginPath();
         for (let x = 1; x < WIDTH; ++x) {
             ctx.moveTo(x, 0);
@@ -99,7 +127,7 @@ function draw() {
 
     drawMatrix(ctx, game.arena, 0, 0);
 
-    if (game.state === 'clearing') {
+    if (game.clearing) {
         const t = game.clearing.timer / Game.CLEAR_MS;
         ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * (1 - t)})`;
         for (const y of game.clearing.rows) {
@@ -119,10 +147,10 @@ function draw() {
 function drawQueue() {
     const theme = themes[settings.theme];
     queueCtx.fillStyle = theme.board;
-    queueCtx.fillRect(0, 0, queueCanvas.width / 40, queueCanvas.height / 40);
+    queueCtx.fillRect(0, 0, PANEL_COLS, QUEUE_ROWS);
     game.queue.forEach((type, index) => {
         const matrix = createPiece(type);
-        const offsetX = (5 - matrix[0].length) / 2;
+        const offsetX = (PANEL_COLS - matrix[0].length) / 2;
         const offsetY = index * 4 + (4 - matrix.length) / 2;
         drawMatrix(queueCtx, matrix, offsetX, offsetY);
     });
@@ -131,11 +159,11 @@ function drawQueue() {
 function drawHold() {
     const theme = themes[settings.theme];
     holdCtx.fillStyle = theme.board;
-    holdCtx.fillRect(0, 0, holdCanvas.width / 40, holdCanvas.height / 40);
+    holdCtx.fillRect(0, 0, PANEL_COLS, HOLD_ROWS);
     if (game.hold) {
         const matrix = createPiece(game.hold);
-        const offsetX = (5 - matrix[0].length) / 2;
-        const offsetY = (5 - matrix.length) / 2;
+        const offsetX = (PANEL_COLS - matrix[0].length) / 2;
+        const offsetY = (HOLD_ROWS - matrix.length) / 2;
         drawMatrix(holdCtx, matrix, offsetX, offsetY, game.canHold ? 1 : 0.4);
     }
 }
@@ -179,6 +207,12 @@ function restart() {
 overlayBtn.addEventListener('click', () => {
     if (game.state === 'paused') game.togglePause();
     else if (game.state === 'over') restart();
+});
+
+const pauseBtn = document.getElementById('pause-btn');
+pauseBtn.addEventListener('click', () => {
+    game.togglePause();
+    pauseBtn.blur(); // keep Space/Enter going to the game, not the button
 });
 
 // -------------------------------------------------------------- keyboard
@@ -229,7 +263,7 @@ document.addEventListener('keydown', event => {
             game.togglePause();
             break;
         case 'Escape':
-            if (game.state === 'playing' || game.state === 'paused') game.togglePause();
+            game.togglePause();
             break;
         case 'KeyR':
             restart();
@@ -265,6 +299,7 @@ document.querySelectorAll('#touch button').forEach(btn => {
     };
     btn.addEventListener('pointerdown', event => {
         event.preventDefault();
+        stop(); // a second finger must not leak a repeat timer
         btn.setPointerCapture(event.pointerId);
         touchActions[action]();
         if (action === 'left' || action === 'right' || action === 'down') {
@@ -294,6 +329,7 @@ canvas.addEventListener('pointerdown', event => {
         accY: 0,
         moved: 0,
         time: performance.now(),
+        piece: game.pieceCount,
     };
     canvas.setPointerCapture(event.pointerId);
 });
@@ -310,8 +346,14 @@ canvas.addEventListener('pointermove', event => {
     pointer.moved += Math.abs(dx) + Math.abs(dy);
     while (pointer.accX >= cell) { game.move(1); pointer.accX -= cell; }
     while (pointer.accX <= -cell) { game.move(-1); pointer.accX += cell; }
-    while (pointer.accY >= cell) { game.softDrop(); pointer.accY -= cell; }
-    if (pointer.accY < 0) pointer.accY = 0;
+    // Once the piece this gesture started on has locked, the rest of the
+    // drag must not push the next piece down.
+    if (game.pieceCount !== pointer.piece) {
+        pointer.accY = 0;
+    } else {
+        while (pointer.accY >= cell) { game.softDrop(); pointer.accY -= cell; }
+        if (pointer.accY < 0) pointer.accY = 0;
+    }
 });
 
 canvas.addEventListener('pointerup', event => {
@@ -321,7 +363,8 @@ canvas.addEventListener('pointerup', event => {
     const dy = event.clientY - pointer.startY;
     if (pointer.moved < 12 && dt < 300) {
         game.rotate(1);
-    } else if (dy > 60 && Math.abs(dy) > Math.abs(dx) * 2 && dy / dt > 0.4) {
+    } else if (game.pieceCount === pointer.piece
+        && dy > 60 && Math.abs(dy) > Math.abs(dx) * 2 && dy / dt > 0.4) {
         game.hardDrop();
     }
     pointer = null;
@@ -343,7 +386,7 @@ ghostToggle.checked = settings.ghost;
 gridToggle.checked = settings.grid;
 
 document.getElementById('settings-btn').addEventListener('click', () => {
-    pausedBySettings = game.state === 'playing';
+    pausedBySettings = game.running;
     if (pausedBySettings) game.togglePause();
     settingsDialog.showModal();
 });
@@ -372,7 +415,7 @@ gridToggle.addEventListener('change', () => {
 // ------------------------------------------------------------- main loop
 
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden && game.state === 'playing') game.togglePause();
+    if (document.hidden && game.running) game.togglePause();
 });
 
 window.addEventListener('pagehide', () => saveBest(best));
@@ -403,6 +446,7 @@ function frame(now) {
 }
 
 applyTheme();
+fitCanvases();
 requestAnimationFrame(frame);
 
 // ---------------------------------------------------- service worker/PWA

@@ -27,12 +27,12 @@ No frameworks, no runtime dependencies — and it works offline as a PWA.
 | Hard drop     | `Space`                   | Flick down / ⤓ button          |
 | Rotate        | `↑` / `W` / `X` (CW), `Q` / `Z` (CCW) | Tap board / ⟳ button |
 | Hold          | `C` / `Shift`             | ⇄ button                       |
-| Pause         | `P` / `Esc`               | Tap board while paused         |
+| Pause         | `P` / `Esc`               | ❚❚ button; tap board to resume |
 | Restart       | `R` (or `Enter`/`Space` after game over) | Overlay button / tap board |
 
 ## Getting started
 
-Requires Node.js 20+.
+Requires Node.js 22.12+.
 
 ```sh
 npm install
@@ -62,8 +62,10 @@ custom domains, or static hosts like Netlify).
 
 ## Offline / PWA
 
-In production builds a service worker (`public/sw.js`) precaches the app shell
-and caches assets on first use, so the game keeps working with no network.
+In production builds a service worker (`public/sw.js`) precaches the whole app
+on the first visit, so the game keeps working with no network. The build
+(`vite.config.js`) stamps the worker with the hashed asset names and a per-build
+cache name, so each deploy replaces the previous cache.
 Browsers will offer "Install app" / "Add to Home Screen".
 
 ## Project structure

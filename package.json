@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "description": "Classic Tetris in vanilla JavaScript — hold, ghost piece, 7-bag randomizer, levels, themes, touch controls and offline PWA.",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -12,6 +15,6 @@
     "icons": "node scripts/generate-icons.mjs"
   },
   "devDependencies": {
-    "vite": "^5.4.9"
+    "vite": "^8.4.6"
   }
 }

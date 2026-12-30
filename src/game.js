@@ -38,8 +38,17 @@ export class Game {
         this.state = 'playing';
         this.dropCounter = 0;
         this.clearing = null;
+        this.pausedFrom = null;
+        // Number of pieces spawned; lets input code tell when the active
+        // piece has been replaced (e.g. mid-gesture).
+        this.pieceCount = 0;
         this.fillQueue();
         this.spawn();
+    }
+
+    // True while the game is advancing (not paused, not over).
+    get running() {
+        return this.state === 'playing' || this.state === 'clearing';
     }
 
     get dropInterval() {
@@ -69,6 +78,7 @@ export class Game {
         };
         this.canHold = true;
         this.dropCounter = 0;
+        this.pieceCount++;
         if (collide(this.arena, this.player.matrix, this.player.pos)) {
             this.state = 'over';
         }
@@ -100,16 +110,19 @@ export class Game {
         }
     }
 
+    // Moves the piece down one row. Never locks: a grounded piece is left
+    // for gravity to lock, so a held key or drag cannot spill onto the next
+    // piece. Returns whether the piece moved.
     softDrop() {
-        if (this.state !== 'playing') return;
+        if (this.state !== 'playing') return false;
         this.player.pos.y++;
         if (collide(this.arena, this.player.matrix, this.player.pos)) {
             this.player.pos.y--;
-            this.lock();
-        } else {
-            this.score += 1;
+            return false;
         }
+        this.score += 1;
         this.dropCounter = 0;
+        return true;
     }
 
     hardDrop() {
@@ -136,7 +149,13 @@ export class Game {
     }
 
     lock() {
-        merge(this.arena, this.player.matrix, this.player.pos);
+        const { matrix, pos } = this.player;
+        merge(this.arena, matrix, pos);
+        // Lock out: part of the piece is above the top of the board.
+        if (matrix.some((row, y) => y + pos.y < 0 && row.some(v => v !== 0))) {
+            this.state = 'over';
+            return;
+        }
         const rows = getFullRows(this.arena);
         if (rows.length > 0) {
             this.state = 'clearing';
@@ -158,10 +177,12 @@ export class Game {
     }
 
     togglePause() {
-        if (this.state === 'playing') {
+        if (this.running) {
+            this.pausedFrom = this.state;
             this.state = 'paused';
         } else if (this.state === 'paused') {
-            this.state = 'playing';
+            this.state = this.pausedFrom ?? 'playing';
+            this.pausedFrom = null;
         }
     }
 
