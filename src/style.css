@@ -1,0 +1,278 @@
+:root {
+    --bg: #202028;
+    --panel: #2a2a35;
+    --text: #ffffff;
+    --accent: #0DC2FF;
+    --border: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    display: flex;
+    justify-content: center;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    width: 100%;
+    max-width: 900px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    width: 100%;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: 0.35em;
+    color: var(--accent);
+}
+
+.best {
+    font-size: 0.9rem;
+    opacity: 0.85;
+}
+
+.best span {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#settings-btn {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 0.2rem;
+    line-height: 1;
+}
+
+#game {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.side h2 {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    opacity: 0.6;
+}
+
+canvas {
+    display: block;
+    background: #000;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+}
+
+#tetris {
+    height: min(76vh, 680px);
+    width: auto;
+    touch-action: none;
+}
+
+#tetrominoes_queue {
+    height: min(76vh, 680px);
+    width: auto;
+    border-width: 1px;
+}
+
+#tetrominoes_hold {
+    height: min(15vh, 130px);
+    width: auto;
+    border-width: 1px;
+}
+
+.stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.stat .label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.6;
+}
+
+.stat span:last-child {
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.board-wrap { position: relative; }
+
+#overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    padding: 1rem;
+    text-align: center;
+    background: rgba(0, 0, 0, 0.72);
+    border-radius: 6px;
+}
+
+#overlay[hidden] { display: none; }
+
+#overlay-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+#overlay-sub {
+    font-size: 0.95rem;
+    opacity: 0.85;
+}
+
+#overlay-btn,
+dialog button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    padding: 0.55rem 1.3rem;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#touch {
+    display: none;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+}
+
+body.touch #touch { display: flex; }
+body.touch .hint { display: none; }
+
+#touch button {
+    width: 3.2rem;
+    height: 3.2rem;
+    font-size: 1.3rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#touch button:active {
+    background: var(--accent);
+    color: #000;
+}
+
+.hint {
+    margin: 0.2rem 0 0;
+    font-size: 0.72rem;
+    opacity: 0.5;
+    text-align: center;
+}
+
+dialog {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem 1.5rem;
+    min-width: 280px;
+}
+
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+dialog h2 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0.7rem 0;
+}
+
+.setting-row input[type='checkbox'] {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+}
+
+select {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 0.3rem;
+}
+
+dialog form {
+    margin-top: 1rem;
+    text-align: right;
+}
+
+@media (max-width: 700px) {
+    main { padding: 0.5rem; gap: 0.4rem; }
+    h1 { font-size: 1rem; }
+    #game { gap: 0.5rem; }
+    #tetris, #tetrominoes_queue { height: min(58vh, 520px, 86vw); }
+    #tetrominoes_hold { height: min(11vh, 90px, 19vw); }
+    .stat span:last-child { font-size: 0.9rem; }
+    .side h2 { font-size: 0.6rem; }
+}
+
+@media (max-width: 480px) {
+    #tetris, #tetrominoes_queue { height: min(52vh, 440px, 86vw); }
+    #touch button { width: 2.9rem; height: 2.9rem; }
+}
+
+@media (pointer: coarse) {
+    #tetris, #tetrominoes_queue { height: min(54vh, 500px, 86vw); }
+    #tetrominoes_hold { height: min(10vh, 85px, 19vw); }
+}

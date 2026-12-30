@@ -1,0 +1,93 @@
+// Color themes. `css` variables style the page, `colors` paints the canvases.
+// colors[0] is unused (0 means empty cell); indices 1-7 map to I,L,J,O,Z,S,T.
+
+export const themes = {
+    neon: {
+        label: 'Neon (classic)',
+        css: {
+            bg: '#202028',
+            panel: '#2a2a35',
+            text: '#ffffff',
+            accent: '#0DC2FF',
+            border: '#ffffff',
+        },
+        board: '#000000',
+        grid: 'rgba(255, 255, 255, 0.06)',
+        colors: [
+            null,
+            '#FF0D72',
+            '#0DC2FF',
+            '#0DFF72',
+            '#F538FF',
+            '#FF8E0D',
+            '#FFE138',
+            '#3877FF',
+        ],
+    },
+    gameboy: {
+        label: 'Game Boy',
+        css: {
+            bg: '#102810',
+            panel: '#183818',
+            text: '#9bbc0f',
+            accent: '#8bac0f',
+            border: '#306230',
+        },
+        board: '#0f380f',
+        grid: 'rgba(155, 188, 15, 0.08)',
+        colors: [
+            null,
+            '#9bbc0f',
+            '#8bac0f',
+            '#7ba00f',
+            '#6b9410',
+            '#5b8810',
+            '#4b7c10',
+            '#3b7010',
+        ],
+    },
+    ocean: {
+        label: 'Ocean',
+        css: {
+            bg: '#0a1628',
+            panel: '#10233c',
+            text: '#cfe8ff',
+            accent: '#38bdf8',
+            border: '#1e3a5f',
+        },
+        board: '#050d1a',
+        grid: 'rgba(148, 190, 233, 0.07)',
+        colors: [
+            null,
+            '#22d3ee',
+            '#3b82f6',
+            '#0ea5e9',
+            '#a5f3fc',
+            '#6366f1',
+            '#2dd4bf',
+            '#818cf8',
+        ],
+    },
+    sunset: {
+        label: 'Sunset',
+        css: {
+            bg: '#2a1220',
+            panel: '#3a1a2c',
+            text: '#ffe4d6',
+            accent: '#fb923c',
+            border: '#5c2a3e',
+        },
+        board: '#160a12',
+        grid: 'rgba(255, 180, 140, 0.07)',
+        colors: [
+            null,
+            '#f43f5e',
+            '#fb923c',
+            '#fbbf24',
+            '#e879f9',
+            '#f97316',
+            '#fda4af',
+            '#c084fc',
+        ],
+    },
+};

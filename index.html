@@ -1,29 +1,75 @@
 <!doctype html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#202028">
+    <meta name="description" content="Classic Tetris in vanilla JavaScript — hold, ghost piece, levels, themes and offline play.">
     <title>Tetris</title>
-    <style>
-      body {
-        background: #202028;
-        color: #fff;
-        font-family: sans-serif;
-        font-size: 2em;
-        text-align: center;
-      }
-      canvas {
-        border: solid .2em #fff;
-        height: 90vh;
-      }
-
-      #tetrominoes_queue {
-        height: 20vh;
-        vertical-align: top;
-      }
-    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-    <div id="score"></div>
-    <canvas id="tetris" width="240" height="400"></canvas>
-    <canvas id="tetrominoes_queue" width="200" height="250"></canvas>
-    <script src="tetris.js"></script>
+    <main>
+        <header>
+            <h1>TETRIS</h1>
+            <div class="best">BEST <span id="best">0</span></div>
+            <button id="settings-btn" aria-label="Settings" title="Settings">&#9881;</button>
+        </header>
+        <div id="game">
+            <aside class="side">
+                <h2>Hold</h2>
+                <canvas id="tetrominoes_hold" width="200" height="200"></canvas>
+                <div class="stats">
+                    <div class="stat"><span class="label">Score</span><span id="score">0</span></div>
+                    <div class="stat"><span class="label">Level</span><span id="level">1</span></div>
+                    <div class="stat"><span class="label">Lines</span><span id="lines">0</span></div>
+                </div>
+            </aside>
+            <div class="board-wrap">
+                <canvas id="tetris" width="240" height="400"></canvas>
+                <div id="overlay" hidden>
+                    <div id="overlay-title"></div>
+                    <div id="overlay-sub"></div>
+                    <button id="overlay-btn"></button>
+                </div>
+            </div>
+            <aside class="side">
+                <h2>Next</h2>
+                <canvas id="tetrominoes_queue" width="200" height="800"></canvas>
+            </aside>
+        </div>
+        <div id="touch" aria-label="Touch controls">
+            <button data-action="hold" aria-label="Hold piece">&#8644;</button>
+            <button data-action="left" aria-label="Move left">&#9664;</button>
+            <button data-action="down" aria-label="Soft drop">&#9660;</button>
+            <button data-action="right" aria-label="Move right">&#9654;</button>
+            <button data-action="rotate" aria-label="Rotate">&#10227;</button>
+            <button data-action="drop" aria-label="Hard drop">&#10515;</button>
+        </div>
+        <p class="hint">&larr; &rarr; move &middot; &darr; soft drop &middot; Space hard drop &middot; Q/W rotate &middot; C hold &middot; P pause &middot; R restart</p>
+    </main>
+    <dialog id="settings">
+        <h2>Settings</h2>
+        <div class="setting-row">
+            <label for="theme-select">Theme</label>
+            <select id="theme-select"></select>
+        </div>
+        <div class="setting-row">
+            <label for="ghost-toggle">Ghost piece</label>
+            <input type="checkbox" id="ghost-toggle">
+        </div>
+        <div class="setting-row">
+            <label for="grid-toggle">Grid lines</label>
+            <input type="checkbox" id="grid-toggle">
+        </div>
+        <form method="dialog">
+            <button>Done</button>
+        </form>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
 </body>
 </html>
