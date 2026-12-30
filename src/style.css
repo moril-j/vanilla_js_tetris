@@ -247,6 +247,20 @@ dialog h2 {
     accent-color: var(--accent);
 }
 
+.range {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.range input { width: 7rem; accent-color: var(--accent); }
+
+.range output {
+    min-width: 4.2rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 select {
     background: var(--bg);
     color: var(--text);

@@ -7,12 +7,14 @@ No frameworks, no runtime dependencies — and it works offline as a PWA.
 
 - **Modern gameplay**: hold piece, hard drop, ghost piece, 7-bag randomizer,
   wall kicks, next-queue preview (5 pieces)
+- **Responsive controls**: built-in auto-repeat for held move keys (DAS/ARR),
+  independent of the OS key-repeat settings and adjustable in the settings dialog
 - **Scoring**: 100/300/500/800 × level for 1–4 lines, +1 per soft-dropped cell,
   +2 per hard-dropped cell; high score persisted in `localStorage`
 - **Levels**: speed increases every 10 lines
 - **Pause & game over** overlays, auto-pause when the tab is hidden
 - **Themes**: Neon (classic), Game Boy, Ocean, Sunset — plus ghost/grid toggles
-  in the settings dialog, all persisted
+  and repeat timing in the settings dialog, all persisted
 - **Responsive**: scales to fit phones and desktops
 - **Touch controls**: on-screen buttons plus swipe/drag/tap gestures on the board
 - **PWA**: installable, plays with no network after the first visit
@@ -76,6 +78,7 @@ src/
   core.js               pure logic: pieces, collision, rotation, rows, 7-bag
   game.js               Game state machine (tick, drop, hold, scoring, levels)
   main.js               rendering, keyboard/touch input, settings, PWA hookup
+  input.js              auto-repeat (DAS/ARR) for held movement inputs
   themes.js             color themes
   storage.js            localStorage (settings + high score)
   style.css             responsive layout & theming via CSS variables
@@ -85,7 +88,7 @@ public/
   icons/                generated app icons
 scripts/
   generate-icons.mjs    dependency-free PNG icon generator
-tests/                  unit tests for core.js and game.js
+tests/                  unit tests for core.js, game.js and input.js
 ```
 
 ## Tech stack

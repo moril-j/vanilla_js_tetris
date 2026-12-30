@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS = {
     theme: 'neon',
     ghost: true,
     grid: true,
+    das: 170, // ms held before a move repeats
+    arr: 50, // ms between repeats (0 = instant)
 };
 
 export function loadSettings() {

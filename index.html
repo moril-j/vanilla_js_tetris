@@ -67,6 +67,14 @@
             <label for="grid-toggle">Grid lines</label>
             <input type="checkbox" id="grid-toggle">
         </div>
+        <div class="setting-row">
+            <label for="das-range" title="Delayed auto shift: how long a move key is held before it repeats">Repeat delay (DAS)</label>
+            <span class="range"><input type="range" id="das-range" step="10"><output id="das-value" for="das-range"></output></span>
+        </div>
+        <div class="setting-row">
+            <label for="arr-range" title="Auto repeat rate: time between repeated moves">Repeat rate (ARR)</label>
+            <span class="range"><input type="range" id="arr-range" step="5"><output id="arr-value" for="arr-range"></output></span>
+        </div>
         <form method="dialog">
             <button>Done</button>
         </form>

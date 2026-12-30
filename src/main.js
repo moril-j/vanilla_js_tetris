@@ -4,6 +4,7 @@ import './style.css';
 import { Game, WIDTH, HEIGHT, QUEUE_LENGTH } from './game.js';
 import { createPiece } from './core.js';
 import { themes } from './themes.js';
+import { AutoRepeat, DAS_RANGE, ARR_RANGE } from './input.js';
 import { loadSettings, saveSettings, loadBest, saveBest } from './storage.js';
 
 const canvas = document.getElementById('tetris');
@@ -36,10 +37,18 @@ const gridToggle = document.getElementById('grid-toggle');
 const game = new Game();
 let settings = loadSettings();
 if (!themes[settings.theme]) settings.theme = 'neon';
+settings.das = clampSetting(settings.das, DAS_RANGE);
+settings.arr = clampSetting(settings.arr, ARR_RANGE);
 let best = loadBest();
 let newBest = false;
 let bestSaved = true;
 let pausedBySettings = false;
+
+function clampSetting(value, range) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return range.default;
+    return Math.min(range.max, Math.max(range.min, n));
+}
 
 // ---------------------------------------------------------------- themes
 
@@ -217,28 +226,37 @@ pauseBtn.addEventListener('click', () => {
 
 // -------------------------------------------------------------- keyboard
 
-const NO_REPEAT = new Set([
-    'Space', 'KeyC', 'ShiftLeft', 'ShiftRight', 'KeyP', 'KeyR', 'Enter', 'Escape',
-    'ArrowUp', 'KeyW', 'KeyX', 'KeyQ', 'KeyZ',
-]);
+// Held movement keys repeat through AutoRepeat (DAS/ARR from settings)
+// instead of the operating system's key repeat.
+const repeat = new AutoRepeat({
+    move: dir => game.move(dir),
+    softDrop: () => game.softDrop(),
+    das: settings.das,
+    arr: settings.arr,
+});
+
+const HELD_KEYS = {
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+    ArrowDown: 'down',
+};
 
 document.addEventListener('keydown', event => {
     if (settingsDialog.open) return;
-    if (event.repeat && NO_REPEAT.has(event.code)) return;
+
+    const held = HELD_KEYS[event.code];
+    if (held) {
+        event.preventDefault();
+        if (!event.repeat) repeat.press(held);
+        return;
+    }
+    if (event.repeat) {
+        // Every other action fires once per press; still stop the page scrolling.
+        if (event.code === 'Space' || event.code === 'ArrowUp') event.preventDefault();
+        return;
+    }
 
     switch (event.code) {
-        case 'ArrowLeft':
-            event.preventDefault();
-            game.move(-1);
-            break;
-        case 'ArrowRight':
-            event.preventDefault();
-            game.move(1);
-            break;
-        case 'ArrowDown':
-            event.preventDefault();
-            game.softDrop();
-            break;
         case 'ArrowUp':
         case 'KeyW':
         case 'KeyX':
@@ -274,12 +292,17 @@ document.addEventListener('keydown', event => {
     }
 });
 
+document.addEventListener('keyup', event => {
+    const held = HELD_KEYS[event.code];
+    if (held) repeat.release(held);
+});
+
+// A keyup can be missed when focus leaves the page; never leave a key stuck.
+window.addEventListener('blur', () => repeat.releaseAll());
+
 // --------------------------------------------------------- touch buttons
 
 const touchActions = {
-    left: () => game.move(-1),
-    right: () => game.move(1),
-    down: () => game.softDrop(),
     rotate: () => game.rotate(1),
     drop: () => game.hardDrop(),
     hold: () => game.holdPiece(),
@@ -291,25 +314,18 @@ if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
 
 document.querySelectorAll('#touch button').forEach(btn => {
     const action = btn.dataset.action;
-    let delayTimer = null;
-    let repeatTimer = null;
-    const stop = () => {
-        clearTimeout(delayTimer);
-        clearInterval(repeatTimer);
-    };
+    // Move and soft-drop buttons repeat while held, same as the keyboard.
+    const repeats = action === 'left' || action === 'right' || action === 'down';
     btn.addEventListener('pointerdown', event => {
         event.preventDefault();
-        stop(); // a second finger must not leak a repeat timer
         btn.setPointerCapture(event.pointerId);
-        touchActions[action]();
-        if (action === 'left' || action === 'right' || action === 'down') {
-            delayTimer = setTimeout(() => {
-                repeatTimer = setInterval(touchActions[action], 70);
-            }, 220);
-        }
+        if (repeats) repeat.press(action);
+        else touchActions[action]();
     });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name =>
-        btn.addEventListener(name, stop));
+    if (repeats) {
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name =>
+            btn.addEventListener(name, () => repeat.release(action)));
+    }
 });
 
 // ------------------------------------------------- swipe/tap on the board
@@ -387,6 +403,7 @@ gridToggle.checked = settings.grid;
 
 document.getElementById('settings-btn').addEventListener('click', () => {
     pausedBySettings = game.running;
+    repeat.releaseAll();
     if (pausedBySettings) game.togglePause();
     settingsDialog.showModal();
 });
@@ -412,9 +429,28 @@ gridToggle.addEventListener('change', () => {
     saveSettings(settings);
 });
 
+function bindRange(id, key, range, format) {
+    const input = document.getElementById(`${id}-range`);
+    const output = document.getElementById(`${id}-value`);
+    input.min = range.min;
+    input.max = range.max;
+    input.value = settings[key];
+    output.textContent = format(settings[key]);
+    input.addEventListener('input', () => {
+        settings[key] = clampSetting(input.value, range);
+        repeat[key] = settings[key];
+        output.textContent = format(settings[key]);
+        saveSettings(settings);
+    });
+}
+
+bindRange('das', 'das', DAS_RANGE, ms => `${ms} ms`);
+bindRange('arr', 'arr', ARR_RANGE, ms => (ms === 0 ? 'instant' : `${ms} ms`));
+
 // ------------------------------------------------------------- main loop
 
 document.addEventListener('visibilitychange', () => {
+    if (document.hidden) repeat.releaseAll();
     if (document.hidden && game.running) game.togglePause();
 });
 
@@ -425,6 +461,7 @@ function frame(now) {
     const deltaTime = Math.min(now - lastTime, 100);
     lastTime = now;
 
+    if (game.running) repeat.update(deltaTime);
     game.tick(deltaTime);
 
     if (game.score > best) {
